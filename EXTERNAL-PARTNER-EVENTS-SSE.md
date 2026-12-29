@@ -63,6 +63,48 @@ Sent once when the subscription is registered.
 | `message` | string | e.g. `"subscribed"` |
 | `timestamp` | string | ISO-8601 |
 
+### `order_status_changed`
+
+Emitted each time an order moves to one of the statuses below, whether the change comes from the normal order flow or is made by hand by the Gudbelly team. Use this event to keep the order status shown to your customers up to date.
+
+**`data` JSON:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `orderId` | string | Business order id (e.g. `GUD-ORD-0058`). |
+| `partnerStatus` | string | New status, one of the values below. |
+| `timestamp` | string | ISO-8601, UTC. When the event was sent. |
+
+**`partnerStatus` values:**
+
+| Value | Meaning |
+|-------|---------|
+| `approved` | The order is accepted and being made, or has resumed after a hold. |
+| `on_hold` | The order is paused. |
+| `packed` | Everything is packed. |
+| `ready` | Waiting for the rider. A rider may not be assigned yet. |
+| `out_for_delivery` | The rider has left with the order. |
+| `delivered` | Handed to the customer. |
+| `cancelled` | The order won't be delivered. |
+
+**Example:**
+
+```text
+event: order_status_changed
+data: {"orderId":"GUD-ORD-0058","partnerStatus":"out_for_delivery","timestamp":"2026-12-29T07:42:57.762Z"}
+
+```
+
+**Handling notes:**
+
+- **`packed` and `ready` usually arrive together.** Both are sent, in that order, when the warehouse finishes scanning the order.
+- **Statuses can be skipped.** Show the latest status received and do not wait for every step.
+- **Holds send `on_hold`, then `approved` when the order resumes.** That second `approved` is not a new order or a second approval, so do not repeat one-time actions such as customer notifications.
+- **Statuses can repeat or go back.** For example, an order held after `ready` sends `on_hold` and `approved`, and may then send `packed` and `ready` again.
+- **New orders send no event** until they are approved.
+- **Missed events are not resent.** Changes made while you are disconnected are not delivered after you reconnect.
+- **Related events are still sent.** `order_fulfilled` accompanies `ready` when an order is fully fulfilled in the warehouse, and `order_delivered` accompanies `delivered` when a rider completes the delivery. Their `orderStatus` field can use different names (e.g. `rider_assigned` instead of `ready`), so use `partnerStatus` from `order_status_changed` for the status you display.
+
 ### `order_fulfilled`
 
 Emitted when an order is **fully** warehouse-fulfilled (`POST /api/v1/fulfillOrder` completes with all lines satisfied, after the order is saved). Includes the full order document.
@@ -127,6 +169,11 @@ const es = new EventSource(`${base}/api/v1/external/events?api_key=${key}`);
 
 es.addEventListener("connected", (e) => {
   console.log("connected", JSON.parse(e.data));
+});
+
+es.addEventListener("order_status_changed", (e) => {
+  const { orderId, partnerStatus, timestamp } = JSON.parse(e.data);
+  console.log("order_status_changed", orderId, partnerStatus, timestamp);
 });
 
 es.addEventListener("order_fulfilled", (e) => {
