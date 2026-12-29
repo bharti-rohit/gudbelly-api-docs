@@ -72,14 +72,15 @@ Emitted each time an order moves to one of the statuses below, whether the chang
 | Field | Type | Description |
 |-------|------|-------------|
 | `orderId` | string | Business order id (e.g. `GUD-ORD-0058`). |
-| `orderStatus` | string | New status, one of the values below. |
+| `partnerStatus` | string | New status, one of the values below. |
 | `timestamp` | string | ISO-8601, UTC. When the event was sent. |
 
-**`orderStatus` values:**
+**`partnerStatus` values:**
 
 | Value | Meaning |
 |-------|---------|
-| `approved` | The order is accepted and being made. |
+| `approved` | The order is accepted and being made, or has resumed after a hold. |
+| `on_hold` | The order is paused. |
 | `packed` | Everything is packed. |
 | `ready` | Waiting for the rider. A rider may not be assigned yet. |
 | `out_for_delivery` | The rider has left with the order. |
@@ -90,17 +91,19 @@ Emitted each time an order moves to one of the statuses below, whether the chang
 
 ```text
 event: order_status_changed
-data: {"orderId":"GUD-ORD-0058","orderStatus":"out_for_delivery","timestamp":"2026-12-29T07:42:57.762Z"}
+data: {"orderId":"GUD-ORD-0058","partnerStatus":"out_for_delivery","timestamp":"2026-12-29T07:42:57.762Z"}
 
 ```
 
 **Handling notes:**
 
-- **Statuses can be skipped.** Orders often go from `approved` straight to `ready` without `packed`. Show the latest status received and do not wait for every step.
-- **Statuses can repeat or go back.** For example, `approved` is sent again when an order that was on hold resumes.
-- **New and on-hold orders send no event.** Keep showing the last status you received.
+- **`packed` and `ready` usually arrive together.** Both are sent, in that order, when the warehouse finishes scanning the order.
+- **Statuses can be skipped.** Show the latest status received and do not wait for every step.
+- **Holds send `on_hold`, then `approved` when the order resumes.** That second `approved` is not a new order or a second approval, so do not repeat one-time actions such as customer notifications.
+- **Statuses can repeat or go back.** For example, an order held after `ready` sends `on_hold` and `approved`, and may then send `packed` and `ready` again.
+- **New orders send no event** until they are approved.
 - **Missed events are not resent.** Changes made while you are disconnected are not delivered after you reconnect.
-- **Related events are still sent.** `order_fulfilled` accompanies `ready` when an order is fully fulfilled in the warehouse, and `order_delivered` accompanies `delivered` when a rider completes the delivery. Their `orderStatus` can use different names (e.g. `rider_assigned` instead of `ready`), so use `order_status_changed` for the status you display.
+- **Related events are still sent.** `order_fulfilled` accompanies `ready` when an order is fully fulfilled in the warehouse, and `order_delivered` accompanies `delivered` when a rider completes the delivery. Their `orderStatus` field can use different names (e.g. `rider_assigned` instead of `ready`), so use `partnerStatus` from `order_status_changed` for the status you display.
 
 ### `order_fulfilled`
 
@@ -169,8 +172,8 @@ es.addEventListener("connected", (e) => {
 });
 
 es.addEventListener("order_status_changed", (e) => {
-  const { orderId, orderStatus, timestamp } = JSON.parse(e.data);
-  console.log("order_status_changed", orderId, orderStatus, timestamp);
+  const { orderId, partnerStatus, timestamp } = JSON.parse(e.data);
+  console.log("order_status_changed", orderId, partnerStatus, timestamp);
 });
 
 es.addEventListener("order_fulfilled", (e) => {
