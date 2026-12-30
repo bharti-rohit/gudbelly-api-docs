@@ -101,6 +101,7 @@ curl -X POST "https://backend.gudbelly.filflo.in/api/v1/external/orders/GUD-ORD-
 | `in_transit` | About every 15 seconds while the rider is travelling | Changes to In Transit, if it was not already |
 | `dropped` | The customer has the order | Changes to Delivered |
 
+- **FilFlo riders:** send `disallowRiderAssignment: true` when you create an order that your app will deliver, so FilFlo never assigns its own rider. Without it, FilFlo may assign one until your first accepted update, which frees that rider.
 - **Several orders on one trip:** send a separate request for each order.
 - **Changing rider:** send `assigned` with the new rider's full details. After that, updates from the previous rider are rejected.
 - **Delivering again:** if FilFlo reopens a delivered order, send `assigned` again to start a new delivery.
