@@ -13,6 +13,14 @@ Your delivery app sends one type of request to FilFlo each time a rider is assig
 
 FilFlo users open **Track Delivery** on an order to see the rider's name, phone, vehicle, delivery status, expected arrival time and position on a map. The page refreshes every 15 seconds.
 
+## Which orders you can deliver
+
+Send `disallowRiderAssignment: true` when you create every order that your app will deliver. FilFlo then never assigns its own rider, and accepts rider updates from your app.
+
+Without it, FilFlo riders deliver the order and your updates are rejected with `PARTNER_RIDER_NOT_ALLOWED`. If it was left out by mistake, ask your FilFlo contact to disallow rider assignment on the order. They can do this only before a FilFlo rider is assigned and before the order is In Transit.
+
+Once a FilFlo rider is assigned, your updates do not replace them.
+
 ## Access
 
 Use the same API key as the other FilFlo external APIs, in the `x-api-key` header. If your team does not have it, ask your FilFlo contact.
@@ -101,7 +109,6 @@ curl -X POST "https://backend.gudbelly.filflo.in/api/v1/external/orders/GUD-ORD-
 | `in_transit` | About every 15 seconds while the rider is travelling | Changes to In Transit, if it was not already |
 | `dropped` | The customer has the order | Changes to Delivered |
 
-- **FilFlo riders:** send `disallowRiderAssignment: true` when you create an order that your app will deliver, so FilFlo never assigns its own rider. Without it, FilFlo may assign one until your first accepted update, which frees that rider.
 - **Several orders on one trip:** send a separate request for each order.
 - **Changing rider:** send `assigned` with the new rider's full details. After that, updates from the previous rider are rejected.
 - **Delivering again:** if FilFlo reopens a delivered order, send `assigned` again to start a new delivery.
@@ -130,6 +137,8 @@ A rejected update changes nothing in FilFlo. Except for 401, every error from th
 | 401 | None | The API key is missing or wrong | Check the `x-api-key` header |
 | 404 | `ORDER_NOT_FOUND` | FilFlo has no order with this ID | Check the order ID |
 | 409 | `ORDER_NOT_PACKED` | The warehouse has not finished packing the order in FilFlo, or the order is on hold | Try again later. `assigned` is still accepted. |
+| 409 | `PARTNER_RIDER_NOT_ALLOWED` | The order was not created with `disallowRiderAssignment: true`, so FilFlo riders deliver it | Stop sending updates for it, or ask your FilFlo contact to disallow rider assignment |
+| 409 | `FILFLO_RIDER_ASSIGNED` | A FilFlo rider already has the order | Stop sending updates for it and contact FilFlo |
 | 409 | `RIDER_MISMATCH` | The order belongs to another rider | Send `assigned` for the new rider first |
 | 409 | `ORDER_CANCELLED` | The order was cancelled | Stop sending updates for it |
 | 409 | `ORDER_DELIVERED` | The order is already delivered | Stop sending updates for it |
@@ -139,12 +148,14 @@ A rejected update changes nothing in FilFlo. Except for 401, every error from th
 It is safe to send the same update again, so retry after a timeout or a 5xx error. Keep the original `recordedAt` when you retry.
 
 - **Location updates:** do not queue failed ones. Send the next location instead.
-- **`assigned`, `pickedup` and `dropped`:** keep retrying until FilFlo accepts them. A lost `dropped` leaves the order In Transit in FilFlo.
+- **`assigned`, `pickedup` and `dropped`:** after a timeout, a 5xx error or `ORDER_NOT_PACKED`, keep retrying until FilFlo accepts them. For other errors, follow the table above. A lost `dropped` leaves the order In Transit in FilFlo.
 
 ## Test and go live
 
 Wait for FilFlo to confirm that the endpoint is live, then agree on a test order with your FilFlo contact. These requests change real orders.
 
+- [ ] Create an order without `disallowRiderAssignment` and check that `assigned` is rejected with `PARTNER_RIDER_NOT_ALLOWED`
+- [ ] Create an order with `disallowRiderAssignment: true` and use it for the remaining checks
 - [ ] Send `assigned` and check that the rider's details appear under Track Delivery
 - [ ] Send `pickedup` and check that the order shows In Transit
 - [ ] Send several `in_transit` updates and check that the rider moves on the map

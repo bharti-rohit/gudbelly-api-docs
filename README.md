@@ -710,7 +710,7 @@ Creates an order using the same handler as `POST /api/v1/createOrder`; only auth
 
 | `shippingAddress`  | string **or** object | Delivery address. If object: must include `address` (string). Optional: `dropLatitude`, `dropLongitude` (numbers). |
 
-| `warehouseLocation`  | object | Pickup point: `{ "latitude": number, "longitude": number }`. |
+| `warehouseLocation`  | object | Pickup point: `{ "latitude": number, "longitude": number }`. The old name `currentLocation` is deprecated but still accepted for now. |
 
 | `listOfProducts`   | array  | At least one line item (see below). |
 
@@ -781,7 +781,7 @@ Each item must identify a product **either** by MongoDB id **or** by SKU:
 
 | `latitude`, `longitude` | number | Sets `warehouseLocation` when both present |
 
-| `disallowRiderAssignment` | boolean | `false`. Send `true` when your delivery app delivers the order, so FilFlo never assigns its own rider. |
+| `disallowRiderAssignment` | boolean | `false`. Send `true` when your delivery app delivers the order, so FilFlo never assigns its own rider. [Rider tracking](RIDER-TRACKING.md) updates are rejected without it. |
 
 | `meta`                  | object | `{}` |
 
@@ -820,7 +820,7 @@ New orders are created with status `pending`.
 
 |--------|------|
 
-| `400`  | Missing `customerName`, invalid/empty `shippingAddress`, empty `listOfProducts`, duplicate `orderId`, or coordinates sent only in `currentLocation` (renamed to `warehouseLocation`) |
+| `400`  | Missing `customerName`, invalid/empty `shippingAddress`, empty `listOfProducts`, or duplicate `orderId` |
 
 | `404`  | A line items `skuCode` / `product_id` does not match any product |
 
@@ -1071,7 +1071,7 @@ This endpoint lets partners update order location and shipping details using API
 ### Validation
 
 - `orderId` is required.
-- `currentLocation` has been renamed to `warehouseLocation`. Requests that send coordinates only in `currentLocation` return `400`. While you switch, you can send both fields with the same value: `warehouseLocation` is used and `currentLocation` is ignored.
+- `currentLocation` has been renamed to `warehouseLocation`. The old name is deprecated but still accepted for now, so please switch to `warehouseLocation`. If you send both, `warehouseLocation` is used. Order details in responses and events always use `warehouseLocation`. Live tracking still uses `currentLocation` for the position of the rider.
 - If `warehouseLocation` is missing in both DB and payload, the API returns an error.
 - If `shippingAddress` is missing in both DB and payload, the API returns an error.
 - Final `warehouseLocation.latitude` / `warehouseLocation.longitude` and `shippingAddress.dropLatitude` / `shippingAddress.dropLongitude` must be valid numbers.
