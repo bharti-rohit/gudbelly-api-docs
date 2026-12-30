@@ -1,7 +1,5 @@
 # Rider tracking integration guide
 
-> **Not live yet.** FilFlo will confirm when this endpoint is available.
-
 ## How it works
 
 Your delivery app sends one type of request to FilFlo each time a rider is assigned, changes status or moves. FilFlo matches it to the order by order ID and shows the rider on the Orders page.
@@ -152,7 +150,7 @@ It is safe to send the same update again, so retry after a timeout or a 5xx erro
 
 ## Test and go live
 
-Wait for FilFlo to confirm that the endpoint is live, then agree on a test order with your FilFlo contact. These requests change real orders.
+Agree on a test order with your FilFlo contact. These requests change real orders.
 
 - [ ] Create an order without `disallowRiderAssignment` and check that `assigned` is rejected with `PARTNER_RIDER_NOT_ALLOWED`
 - [ ] Create an order with `disallowRiderAssignment: true` and use it for the remaining checks

@@ -19,7 +19,8 @@ This guide explains how to integrate with the GudBelly External API to access pr
 | `/createCategoryExternal` | POST | ✅ Live |
 | `/external/updateProduct/:id` | POST | ✅ Live |
 | `/external/updateOrder/:orderId` | POST | ✅ Live |
-| `/external/orders/:orderId/rider-tracking` | POST | Not live yet |
+| `/external/orders/:orderId/rider-tracking` | POST | ✅ Live |
+| `/external/orders/:orderId/status` | GET | Not live yet |
 
 ## Base URL
 
@@ -1080,9 +1081,17 @@ This endpoint lets partners update order location and shipping details using API
 
 ## 11. Rider tracking (delivery app)
 
-`POST /api/v1/external/orders/:orderId/rider-tracking` sends rider details, delivery status and live location from your delivery app to a FilFlo order. This endpoint is not live yet.
+`POST /api/v1/external/orders/:orderId/rider-tracking` sends rider details, delivery status and live location from your delivery app to a FilFlo order.
 
 See the [rider tracking integration guide](RIDER-TRACKING.md) for the fields, examples, error codes and go-live checklist.
+
+---
+
+## 12. Get order status
+
+`GET /api/v1/external/orders/:orderId/status` returns the current status of an order. Use it to catch up after your connection to the event stream drops. This endpoint is not live yet.
+
+See [Recover missed events](EXTERNAL-PARTNER-EVENTS-SSE.md#recover-missed-events) for the steps, response and error codes.
 
 ---
 
