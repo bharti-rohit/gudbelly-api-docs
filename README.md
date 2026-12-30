@@ -1,4 +1,3 @@
-<<<<<<< Updated upstream
 # GudBelly External API Guide
 
 This guide explains how to integrate with the GudBelly External API to access product and category data, create products, and create orders using the API key.
@@ -769,7 +768,6 @@ Please contact GudBelly for information about rate limits applicable to your API
 ## Support
 
 For API support or to request an API key, please contact GudBelly at your designated support channel.
-=======
 # GudBelly External API Guide
 
 
@@ -1853,6 +1851,9 @@ This endpoint lets partners update order location and shipping details using API
 `POST /api/v1/external/orders/:orderId/rider-tracking` sends rider details, delivery status and live location from your delivery app to a FilFlo order. This endpoint is not live yet.
 
 See the [rider tracking integration guide](RIDER-TRACKING.md) for the fields, examples, error codes and go-live checklist.
+- If `currentLocation` is missing in both DB and payload, the API returns an error.
+- If `shippingAddress` is missing in both DB and payload, the API returns an error.
+- Final `currentLocation.latitude` / `currentLocation.longitude` and `shippingAddress.dropLatitude` / `shippingAddress.dropLongitude` must be valid numbers.
 
 ---
 
@@ -2226,4 +2227,4 @@ curl -X POST \
 
 
 ---
->>>>>>> Stashed changes
+
